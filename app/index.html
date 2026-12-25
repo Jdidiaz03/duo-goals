@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Duo Goals</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["overlay"]}</script>
+<meta name="claude:search" content="A shared weekly to-do list for two friends, styled like a white notebook page split into a T account: your goals on the left, your friend's on the right. Each person keeps one list of goals for the week, one per ruled line, ticks them off with checkboxes or a row of tally boxes for goals repeated several times a week, edits or deletes them, stars the most important ones, and sees the other person's list live.">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#1c1c1e;--mute:#8e8e93;--line:#e5e5ea;--rule:#1c1c1e;--acc:#1c1c1e;--star:#e69500;--them:#1c1c1e}
+*{box-sizing:border-box}
+html{background:#fff}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;padding:max(20px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom))}
+main{max-width:720px;margin:0 auto}
+.tacct{display:grid;grid-template-columns:1fr 1fr;margin-top:8px}
+.col{min-width:0;padding:0 12px}
+.col:first-child{border-right:2px solid var(--rule);padding-left:0}
+.col:last-child{padding-right:0}
+.col h2{margin:0 0 0;padding:8px 0;border-bottom:2px solid var(--rule);text-align:center;color:var(--ink)}
+.col h2.them{color:var(--ink)}
+.col h2 span{display:block;margin:0}
+header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+h1{font-size:34px;font-weight:700;margin:0;letter-spacing:-.02em}
+#range{color:var(--mute);font-size:15px;margin-top:2px}
+.nav{display:flex;gap:4px}
+.nav button{border:0;background:none;color:var(--acc);font-size:26px;width:36px;height:36px;cursor:pointer;border-radius:8px}
+h2{font-size:19px;font-weight:700;margin:26px 0 4px;color:var(--acc)}
+h2.them{color:var(--mute)}
+h2 span{font-size:15px;font-weight:400;color:var(--mute);margin-left:6px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:8px;min-height:46px;padding:8px 0;border-bottom:1px solid var(--line)}
+.ck{flex:none;width:22px;height:22px;border-radius:5px;border:2px solid var(--mute);background:none;padding:0;cursor:pointer;display:grid;place-items:center}
+.ck.on{border-color:var(--acc);background:var(--acc)}
+.ck.on::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+li.done .t{text-decoration:line-through}
+.them-list .ck{cursor:default}.them-list .ck.on{border-color:var(--them);background:var(--them)}
+.t{flex:1;min-width:0;word-break:break-word}
+li.done .t{color:var(--mute)}
+.ed{flex:1;font:inherit;color:var(--ink);background:none;border:0;outline:0;padding:0;min-width:0}
+.st,.x{flex:none;border:0;background:none;cursor:pointer;font-size:18px;padding:4px;color:var(--line);line-height:1}
+.st.on{color:var(--star)}
+.x{color:var(--mute);opacity:0;font-size:15px}
+li:hover .x,li:focus-within .x{opacity:1}
+@media (hover:none){.x{opacity:.6}}
+.add .plus{flex:none;width:22px;height:22px;color:var(--mute);display:grid;place-items:center;font-size:22px;line-height:1}
+.st{font-size:15px;padding:4px 2px}
+.t span{cursor:text}.them-list .t span{cursor:default}
+.tally{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px}
+.tb{width:20px;height:20px;border:2px solid var(--mute);border-radius:4px;background:none;padding:0;cursor:pointer}
+.tb.on{background:var(--ink);border-color:var(--ink)}
+.them-list .tb{cursor:default}
+.tn{font-size:13px;color:var(--mute);margin-left:3px;font-variant-numeric:tabular-nums}
+.empty{color:var(--mute);padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+#note{color:var(--mute);font-size:13px;text-align:center;margin-top:18px;min-height:1em}
+/* Gym Buddies stage: laptop pilot, wide screens only */
+#gym{display:none;position:relative;margin:0 0 10px;border:2px solid var(--rule);user-select:none}
+@media (min-width:700px){#gym{display:block}}
+#stage{display:block;width:100%;aspect-ratio:240/78;image-rendering:pixelated;image-rendering:crisp-edges}
+.tags{display:grid;grid-template-columns:1fr 1fr;border-top:2px solid var(--rule)}
+.tag{padding:6px 10px;text-align:center;font-size:12px;line-height:1.35;color:var(--ink);min-height:44px}
+.tag:first-child{border-right:2px solid var(--rule)}
+.tag b{font-size:13px;letter-spacing:.02em}
+.tag .sub{color:#5f5f66}
+.tag button{border:0;background:none;padding:0;font:inherit;font-size:12px;color:#5f5f66;text-decoration:underline;cursor:pointer}
+@font-face{font-family:"Pixel";src:url(fonts/ps2p-latin.woff2) format("woff2");font-display:swap}
+/* retro RPG text box: double border, pixel font, letters typed out, blinking arrow */
+.bub{position:absolute;top:22px;width:236px;min-height:64px;background:#fff;border:3px solid var(--ink);border-radius:6px;
+  box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 4px #5b7fae;padding:11px 13px 14px;font:9px/1.75 "Pixel",ui-monospace,monospace;color:var(--ink);
+  opacity:0;transition:opacity .15s steps(2);pointer-events:none;-webkit-font-smoothing:none}
+.bub.on{opacity:1}
+.bub.done::after{content:"";position:absolute;right:9px;bottom:7px;border:5px solid transparent;border-top:6px solid var(--ink);border-bottom:0;animation:blink .8s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.col h2 .rib{display:inline;font:inherit;color:inherit;margin:0}
+@media (min-width:700px){
+  html,body{background:#f3eee5}
+  h1{font:20px/1.3 "Pixel",ui-monospace,monospace;text-transform:uppercase;letter-spacing:0}
+  #range{font:10px/1.6 "Pixel",ui-monospace,monospace;color:#5f5f66;margin-top:8px}
+  .nav{gap:8px}
+  .nav button{font:12px/1 "Pixel",ui-monospace,monospace;background:#fff;border:3px solid var(--ink);border-radius:4px;width:38px;height:38px;box-shadow:0 3px 0 var(--ink)}
+  .nav button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+  #gym{border-width:3px;border-radius:6px;overflow:hidden;background:#fff}
+  .tags{border-top-width:3px}.tag:first-child{border-right-width:3px}
+  .tag{font:9px/1.9 "Pixel",ui-monospace,monospace}.tag b{font-size:10px;letter-spacing:0}
+  .tag button{font:9px "Pixel",ui-monospace,monospace}
+  .tacct{gap:18px;margin-top:16px;align-items:start}
+  .col,.col:first-child,.col:last-child{background:#fff;border:3px solid var(--ink);border-radius:6px;
+    box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 4px #5b7fae;padding:16px 18px 8px}
+  .col h2{display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;padding:0 0 10px;text-align:left}
+  .col h2 .rib{display:block;font:12px/1 "Pixel",ui-monospace,monospace;text-transform:uppercase;color:var(--rink);background:var(--rib);
+    padding:10px 14px 12px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.22);
+    clip-path:polygon(0 4px,4px 4px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 4px) calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 4px),0 calc(100% - 4px))}
+  .col h2 .cnt{display:block;font:9px/1 "Pixel",ui-monospace,monospace;color:#5f5f66;margin:0}
+  li{border-bottom:2px dashed #ddd5c6;min-height:46px;gap:10px}
+  .t,.ed{font:10px/1.9 "Pixel",ui-monospace,monospace}
+  .ed::placeholder{color:#9a9aa0}
+  li.done .t{color:#9a9aa0}
+  .ck,.tb{border:3px solid var(--ink);border-radius:0;width:20px;height:20px}
+  .ck.on,.them-list .ck.on{background:var(--rib);border-color:var(--ink)}
+  .ck.on::after{border-color:var(--rink)}
+  .tb.on{background:var(--rib);border-color:var(--ink)}
+  .tally{gap:6px;margin-top:4px}
+  .tn{font:9px "Pixel",ui-monospace,monospace}
+  .x{font:10px "Pixel",ui-monospace,monospace}
+  .add .plus{font:12px "Pixel",ui-monospace,monospace;color:#5f5f66}
+  .empty{font:9px/1.9 "Pixel",ui-monospace,monospace;border-bottom:2px dashed #ddd5c6}
+  #note{font:9px/1.6 "Pixel",ui-monospace,monospace}
+}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#bubL{left:calc(25% + 46px)}#bubR{right:calc(25% + 46px)}
+#pick{display:none;align-items:center;gap:14px;padding:10px 12px;border-top:2px solid var(--rule);background:#fff;font-size:14px}
+#pick.on{display:flex}
+#pick button{border:2px solid var(--line);background:#fff;border-radius:6px;padding:4px 6px 2px;cursor:pointer;font:inherit;font-size:12px;color:var(--ink);display:flex;flex-direction:column;align-items:center}
+#pick button.on{border-color:var(--ink)}
+#pick canvas{width:72px;height:72px;image-rendering:pixelated}
+.nav button.wide{width:auto;padding:0 10px;font-size:9px}
+.nav button[hidden]{display:none}
+/* Mac app: the whole app shrinks to just the gym in the corner; a click on a lifter opens the lists */
+html.app #gym{display:block}
+html.app header{-webkit-app-region:drag;app-region:drag}
+html.app header button{-webkit-app-region:no-drag;app-region:no-drag}
+html.app.compact,html.app.compact body{background:#f3eee5}
+html.app.float.compact,html.app.float.compact body{background:transparent}
+html.app.compact body{padding:0;overflow:hidden}
+html.app.compact main{max-width:none}
+html.app.compact header,html.app.compact #lists,html.app.compact #note,html.app.compact .tags,html.app.compact #pick{display:none}
+html.app.compact #gym{border:0;border-radius:0;background:none;overflow:visible;margin:0;padding:3px}
+html.app.compact #stage{box-shadow:0 0 0 3px #1c1c1e;border-radius:6px;cursor:pointer}
+html.app.compact #bubL,html.app.compact #bubR{position:relative;top:auto;left:auto;right:auto;width:auto;margin-top:8px;display:none}
+html.app.compact #bubL.on,html.app.compact #bubR.on{display:block}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>This Week</h1><div id="range"></div></div>
+    <div class="nav"><button id="appbtn" class="wide" hidden></button><button id="mini" hidden aria-label="Shrink to the corner" title="Shrink to the corner (Esc)">_</button><button id="prev" aria-label="Previous week">‹</button><button id="next" aria-label="Next week">›</button></div>
+  </header>
+  <section id="gym" aria-label="Gym Buddies: your lifters grow as you finish goals">
+    <canvas id="stage" width="240" height="78"></canvas>
+    <div class="tags"><div class="tag" id="tagL"></div><div class="tag" id="tagR"></div></div>
+    <div class="bub" id="bubL" aria-hidden="true"></div><div class="bub" id="bubR" aria-hidden="true"></div>
+    <div class="sr" id="said" aria-live="polite"></div>
+    <div id="pick"><span>Pick your lifter:</span></div>
+  </section>
+  <div id="lists"></div>
+  <div id="note"></div>
+</main>
+
+<script>
+(function(){
+  const pad=n=>String(n).padStart(2,'0');
+  const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const today=new Date();today.setHours(0,0,0,0);
+  const mondayOf=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+
+  const saved=(window.claude&&window.claude.hot&&window.claude.hot.data)||{};
+  const S={weekOffset:saved.weekOffset||0,draft:saved.draft||'',tasks:[],me:null,iAmJulian:true,editing:null,db:null,ready:false};
+  window.claude?.hot?.snapshot?.(()=>({weekOffset:S.weekOffset,draft:S.draft}));
+
+  const $=id=>document.getElementById(id);
+  const el=(tag,props,...kids)=>{const e=document.createElement(tag);if(props)Object.assign(e,props);kids.forEach(k=>e.append(k));return e};
+  const note=t=>{$('note').textContent=t||''};
+
+  function week(){
+    const m=mondayOf(today);m.setDate(m.getDate()+S.weekOffset*7);
+    const days=[...Array(7)].map((_,i)=>{const d=new Date(m);d.setDate(m.getDate()+i);return d});
+    return {start:days[0],end:days[6],keys:days.map(key)};
+  }
+  function rangeText(a,b){
+    const mo=d=>d.toLocaleDateString(undefined,{month:'short'});
+    return a.getMonth()===b.getMonth()?mo(a)+' '+a.getDate()+' – '+b.getDate():mo(a)+' '+a.getDate()+' – '+mo(b)+' '+b.getDate();
+  }
+  // starred first, then open before done, then in the order added
+  const order=(a,b)=>(b.star?1:0)-(a.star?1:0)||(a.done?1:0)-(b.done?1:0)||(a.created||0)-(b.created||0);
+
+  function toggleStar(t,wk){
+    if(!t.star&&S.tasks.filter(x=>x.owner===S.me&&x.star&&wk.includes(x.day)).length>=3){note('You can star up to 3 goals a week.');return}
+    note('');S.db.doc('tasks/'+t.id).update({star:!t.star}).catch(fail);
+  }
+
+  // "Gym x5", "Gym 5x" or "Gym ×5" makes a goal you tick 5 times this week
+  function parse(s){
+    const m=s.match(/^(.*?)\s*(?:[x×]\s*(\d{1,2})|(\d{1,2})\s*[x×])\s*$/i);
+    if(m&&m[1].trim()){const n=+(m[2]||m[3]);if(n>=2&&n<=14)return{text:m[1].trim(),target:n}}
+    return{text:s,target:1};
+  }
+  const tgt=t=>Math.max(1,t.target|0);
+
+  function row(t,mine,wk){
+    const n=tgt(t),multi=n>1,count=Math.min(t.count|0,n);
+    const li=el('li',{className:t.done?'done':''});
+    if(!multi){
+      const ck=el('button',{type:'button',className:'ck'+(t.done?' on':'')});
+      ck.setAttribute('role','checkbox');ck.setAttribute('aria-checked',String(!!t.done));ck.setAttribute('aria-label',t.text);
+      if(mine)ck.onclick=()=>S.db.doc('tasks/'+t.id).update({done:!t.done}).catch(fail);else ck.disabled=true;
+      li.append(ck);
+    }
+    if(mine&&S.editing===t.id){
+      const inp=el('input',{className:'ed',value:t.text+(multi?' x'+n:''),maxLength:200});
+      let doneEd=false;
+      const finish=save=>{if(doneEd)return;doneEd=true;const v=inp.value.trim();S.editing=null;
+        if(save&&v){const p=parse(v);
+          if(p.text!==t.text||p.target!==n){const c=Math.min(t.count|0,p.target);
+            S.db.doc('tasks/'+t.id).update(p.target>1?{text:p.text,target:p.target,count:c,done:c>=p.target}:{text:p.text,target:1}).catch(fail)}}
+        render()};
+      inp.onkeydown=e=>{if(e.key==='Enter')finish(true);if(e.key==='Escape')finish(false)};
+      inp.onblur=()=>finish(true);
+      li.append(inp);setTimeout(()=>inp.focus(),0);
+    }else{
+      const tx=el('span',{textContent:t.text});
+      const wrap=el('div',{className:'t'},tx);
+      if(mine)tx.onclick=()=>{S.editing=t.id;render()};
+      if(multi){
+        const tal=el('div',{className:'tally'});
+        for(let i=0;i<n;i++){
+          const b=el('button',{type:'button',className:'tb'+(i<count?' on':'')});
+          b.setAttribute('aria-label',t.text+', time '+(i+1)+' of '+n+(i<count?', done':''));
+          if(mine)b.onclick=()=>{const c=i<count?i:i+1;S.db.doc('tasks/'+t.id).update({count:c,done:c>=n}).catch(fail)};else b.disabled=true;
+          tal.append(b);
+        }
+        tal.append(el('span',{className:'tn',textContent:count+'/'+n}));
+        wrap.append(tal);
+      }
+      li.append(wrap);
+    }
+    if(mine){
+      const st=el('button',{type:'button',className:'st'+(t.star?' on':''),textContent:'★',title:t.star?'Unstar':'Star as a priority'});
+      st.setAttribute('aria-label',t.star?'Priority, tap to unstar':'Star as a priority');
+      st.onclick=()=>toggleStar(t,wk);
+      const x=el('button',{type:'button',className:'x',textContent:'✕',title:'Delete'});
+      x.setAttribute('aria-label','Delete '+t.text);
+      x.onclick=()=>S.db.doc('tasks/'+t.id).delete().catch(fail);
+      li.append(st,x);
+    }else if(t.star){
+      li.append(el('span',{className:'st on',textContent:'★'}));
+    }
+    return li;
+  }
+
+  function render(){
+    const w=week();
+    $('range').textContent=rangeText(w.start,w.end);
+    const box=$('lists');
+    const hadDraft=document.activeElement&&document.activeElement.id==='draft';
+    box.textContent='';
+    const inWeek=S.tasks.filter(t=>w.keys.includes(t.day));
+
+    const T=el('div',{className:'tacct'}),L=el('div',{className:'col'}),R=el('div',{className:'col'});
+    T.append(L,R);box.append(T);
+    // Julian (the page's owner) is always on the left, Anders on the right
+    const myCol=S.iAmJulian?L:R, otherCol=S.iAmJulian?R:L;
+    const myName=S.iAmJulian?'Julian':'Anders', otherName=S.iAmJulian?'Anders':'Julian';
+
+    // the viewer's own list: editable
+    const mine=inWeek.filter(t=>t.owner===S.me).sort(order);
+    const left=mine.filter(t=>!t.done).length;
+    paint(myCol,S.me,S.iAmJulian?0:1);
+    myCol.append(el('h2',null,el('span',{className:'rib',textContent:myName}),el('span',{className:'cnt',textContent:mine.length?left+' left':'\u00a0'})));
+    const ul=el('ul');
+    mine.forEach(t=>ul.append(row(t,true,w.keys)));
+    const inp=el('input',{className:'ed',id:'draft',placeholder:'New goal (Gym x5 to repeat)',maxLength:200,value:S.draft});
+    inp.oninput=()=>{S.draft=inp.value};
+    inp.onkeydown=e=>{
+      if(e.key!=='Enter')return;
+      const v=inp.value.trim();if(!v||!S.db||!S.me)return;
+      const p=parse(v);
+      const id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      S.draft='';inp.value='';
+      S.db.doc('tasks/'+id).set({text:p.text,target:p.target,count:0,day:w.keys[0],done:false,star:false,owner:S.me,created:Date.now()}).catch(fail);
+    };
+    ul.append(el('li',{className:'add'},el('span',{className:'plus',textContent:'+'}),inp));
+    myCol.append(ul);
+
+    // the other person's list: view-only
+    const allOthers=[...new Set(S.tasks.map(t=>t.owner).filter(o=>o&&o!==S.me))];
+    const o=allOthers.find(x=>inWeek.some(t=>t.owner===x))||allOthers[0];
+    const ts=o?inWeek.filter(t=>t.owner===o).sort(order):[];
+    paint(otherCol,o,S.iAmJulian?1:0);
+    otherCol.append(el('h2',{className:'them'},el('span',{className:'rib',textContent:otherName}),el('span',{className:'cnt',textContent:ts.length?ts.filter(t=>!t.done).length+' left':'\u00a0'})));
+    if(!ts.length)otherCol.append(el('div',{className:'empty',textContent:'Their goals will show up here.'}));
+    else{const ul2=el('ul',{className:'them-list'});ts.forEach(t=>ul2.append(row(t,false,w.keys)));otherCol.append(ul2)}
+    if(hadDraft){const d=$('draft');if(d)d.focus()}
+    if(!S.ready&&S.db)note('Connecting…');
+  }
+  // each panel's banner takes the colour of its owner's lifter (tank top colour)
+  const RIB={bear:['#d94a3d','#fff'],ape:['#f2c230','#1c1c1e'],cat:['#3d7dd8','#fff']};
+  function paint(col,owner,i){const a=(owner&&S.animals&&S.animals[owner])||(i===0?'bear':'ape'),c=RIB[a]||RIB.bear;
+    col.style.setProperty('--rib',c[0]);col.style.setProperty('--rink',c[1])}
+  function softRender(){if(S.editing)return;render()}
+  function fail(e){console.error(e);note('Could not save. Check that you have edit access.')}
+
+  // ================= Gym Buddies (pixel lifters) =================
+  // Sprite sheets: rows = action x body size (5 sizes, one per 25% of the week), 48x48 frames.
+  const META={idle:{row:0,frames:4,ms:260},blink:{row:5,frames:1,ms:120},stretch:{row:10,frames:7,ms:150},curl:{row:15,frames:4,ms:120},squat:{row:20,frames:4,ms:140},deadlift:{row:25,frames:4,ms:140},flex:{row:30,frames:3,ms:180},pr:{row:35,frames:8,ms:160}};
+  const ANIMALS=['bear','ape','cat'], SIZE_NAMES=['Skinny','Fit','Strong','Buff','Huge'], REPS=['curl','squat','deadlift'];
+  const SHEETS={};ANIMALS.forEach(a=>{const i=new Image();i.src='sprites/'+a+'.png';SHEETS[a]=i});
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  const GW=240,GH=78,FLOOR=66,SPR_Y=FLOOR-46;
+  const cv=$('stage'),cx=cv.getContext('2d');cx.imageSmoothingEnabled=false;
+  S.animals={};S.wins={};S.winsReady=false;
+  const RIBC={bear:['#d94a3d','#fff'],ape:['#f2c230','#1c1c1e'],cat:['#3d7dd8','#fff']};
+  const curWeekKeys=()=>{const m=mondayOf(today);return[...Array(7)].map((_,i)=>{const d=new Date(m);d.setDate(m.getDate()+i);return key(d)})};
+  const ownerName=id=>id&&id===LIFT[0].owner?'Julian':'Anders';
+  const trophies=id=>id?Object.values(S.wins).filter(w=>w&&w.owner===id).length:0;
+  // first to finish every goal of the current week wins it (with at least MIN_WIN goals): saved once as wins/<monday>
+  const MIN_WIN=4;
+  function checkWin(){
+    if(!S.winsReady||!S.db||!S.me)return;
+    const keys=curWeekKeys(),wk=keys[0];if(S.wins[wk])return;
+    const who=[S.me,otherOwner(keys)].find(o=>{if(!o)return false;const s=stats(o,keys);return s.full&&s.total>=MIN_WIN});
+    if(!who)return;
+    S.wins[wk]={owner:who,at:Date.now()};
+    S.db.doc('wins/'+wk).set({owner:who,at:Date.now()}).catch(fail);
+  }
+  const mkL=(x,side)=>({x,side,owner:null,animal:null,stage:0,shown:0,anim:'idle',f:0,acc:0,queue:[],rep:0,
+    nextBlink:performance.now()+2500+Math.random()*2500,nextStretch:performance.now()+8000+Math.random()*6000,
+    pops:[],banner:0,prev:null,prevOwner:undefined,st:null,pr:95});
+  const LIFT=[mkL(60,'L'),mkL(180,'R')];
+  const GYM={confetti:[],picker:false};
+
+  // tiny 3x5 pixel font for "+1" and the PR banner
+  // tiny pixel font (5 rows, variable width) for "+1" and the PR banner
+  const FONT={'0':'111 101 101 101 111','1':'01 11 01 01 01','2':'111 001 111 100 111','3':'111 001 111 001 111','4':'101 101 111 001 001','5':'111 100 111 001 111','6':'111 100 111 101 111','7':'111 001 001 001 001','8':'111 101 111 101 111','9':'111 101 111 001 111',
+    'N':'1001 1101 1011 1001 1001','E':'111 100 110 100 111','W':'10001 10001 10101 10101 01010','P':'1110 1001 1110 1000 1000','R':'1110 1001 1110 1010 1001','L':'100 100 100 100 111','B':'1110 1001 1110 1001 1110','!':'1 1 1 0 1','+':'000 010 111 010 000',
+    'A':'010 101 111 101 101','D':'110 101 101 101 110','I':'111 010 010 010 111','J':'001 001 001 101 010','S':'011 100 010 001 110','T':'111 010 010 010 010','U':'101 101 101 101 111','X':'101 101 010 101 101',' ':'00 00 00 00 00'};
+  const glyph=ch=>(FONT[ch]||FONT[' ']).split(' ');
+  function ptext(s,x,y,sc,col){cx.fillStyle=col;let ox=0;
+    [...s].forEach(ch=>{const g=glyph(ch);g.forEach((r,ry)=>{[...r].forEach((b,rx)=>{if(b==='1')cx.fillRect(x+(ox+rx)*sc,y+ry*sc,sc,sc)})});ox+=g[0].length+1})}
+  const ptw=(s,sc)=>([...s].reduce((w,ch)=>w+glyph(ch)[0].length+1,0)-1)*sc;
+
+  function stats(owner,keys){
+    const ts=owner?S.tasks.filter(t=>t.owner===owner&&keys.includes(t.day)):[];
+    let units=0,ticks=0;
+    ts.forEach(t=>{const n=tgt(t);if(n>1){const c=Math.min(t.count|0,n);units+=c/n;ticks+=c}else if(t.done){units+=1;ticks+=1}});
+    const total=ts.length,pct=total?units/total:0;
+    return{total,done:ts.filter(t=>t.done).length,ticks,pct,stage:total?Math.min(4,Math.floor(pct*4+1e-9)):0,
+      full:total>0&&pct>=1-1e-9,open:ts.filter(t=>!t.done).sort(order)};
+  }
+  // PR weight: 95 lb + 10 lb for every earlier week where every goal got done
+  function prWeight(owner,curMonday){
+    const by={};S.tasks.filter(t=>t.owner===owner&&t.day).forEach(t=>{const k=key(mondayOf(new Date(t.day+'T00:00')));(by[k]=by[k]||[]).push(t)});
+    let n=0;for(const k in by)if(k<curMonday&&by[k].every(t=>t.done))n++;
+    return 95+10*n;
+  }
+  function otherOwner(keys){
+    const all=[...new Set(S.tasks.map(t=>t.owner).filter(o=>o&&o!==S.me))];
+    return all.find(x=>S.tasks.some(t=>t.owner===x&&keys.includes(t.day)))||all[0]||null;
+  }
+  const nameOf=i=>i===0?'Julian':'Anders';
+  const isMine=L=>L.owner&&L.owner===S.me;
+
+  function updateGym(animate){
+    const w=week(),other=otherOwner(w.keys);
+    const owners=S.iAmJulian?[S.me,other]:[other,S.me];
+    LIFT.forEach((L,i)=>{
+      L.owner=owners[i]||null;
+      L.animal=(L.owner&&S.animals[L.owner])||(i===0?'bear':'ape');
+      const st=stats(L.owner,w.keys);
+      if(animate&&L.prev&&L.prevOwner===L.owner&&!reduce.matches){
+        const d=st.ticks-L.prev.ticks;
+        for(let k=0;k<Math.min(d,3);k++)L.queue.push('rep');
+        if(st.full&&!L.prev.full)L.queue.push('pr');
+        if(st.stage>L.stage)L.queue.push('flex');else if(st.stage<L.stage)L.shown=st.stage;
+        if(!st.full)L.banner=0;
+      }else{L.shown=st.stage;L.queue=[];L.banner=0}
+      L.stage=st.stage;L.prev=st;L.prevOwner=L.owner;L.st=st;
+      L.pr=L.owner?prWeight(L.owner,w.keys[0]):95;
+    });
+    checkWin();
+    tags();
+  }
+  function tags(){
+    LIFT.forEach((L,i)=>{
+      const st=L.st||{total:0,done:0,stage:0,full:false},box=$('tag'+L.side);
+      box.textContent='';
+      box.append(el('b',{textContent:nameOf(i)}),el('br'),
+        el('span',{className:'sub',textContent:(st.total?st.done+'/'+st.total+' goals · ':'')+SIZE_NAMES[L.shown]+(st.full?' · PR '+L.pr+' lb':'')+(trophies(L.owner)?' · '+trophies(L.owner)+(trophies(L.owner)>1?' trophies':' trophy'):'')}));
+      if(isMine(L)){const b=el('button',{type:'button',textContent:'Change animal'});b.onclick=togglePicker;box.append(' · ',b)}
+    });
+  }
+
+  // speech bubbles: every few seconds one lifter reminds its owner about an open goal
+  const LINES=[(n,g)=>`Hey ${n}, don't forget: ${g}! Do it so I can get bigger!`,
+    (n,g)=>`${n}, "${g}" is still open. Finish it so I can grow!`,
+    (n,g)=>`Psst ${n}... ${g}. Every goal makes me stronger!`];
+  let talkTurn=0,lineTurn=0,goalTurn=[0,0];
+  function talk(){
+    if(document.hidden||S.weekOffset!==0||!S.ready)return;
+    if(LIFT.some(L=>L.banner>performance.now()))return; // the PR banner has the stage
+    const i=talkTurn++%2,L=LIFT[i],st=L.st,n=nameOf(i),b=$('bub'+L.side);
+    if(!L.owner&&i!==0)return;
+    let msg;
+    if(!st||!st.total)msg=`${n}, add some goals so I can start lifting!`;
+    else if(st.full){const win=S.wins[curWeekKeys()[0]];
+      msg=win&&win.owner===L.owner?`${n} finished first this week! Trophy number ${trophies(L.owner)} is on the shelf.`:st.total<MIN_WIN?`All done, ${n}! But the trophy needs ${MIN_WIN} goals. Add ${MIN_WIN-st.total} more to compete!`:`PR done: ${L.pr} LB! See you Monday, ${n}.`}
+    else if((()=>{const win=S.wins[curWeekKeys()[0]];return win&&win.owner!==L.owner&&lineTurn++%2===0})())
+      msg=`${ownerName(S.wins[curWeekKeys()[0]].owner)} finished first this week. Catch up, ${n}!`;
+    else{const t=st.open[goalTurn[i]++%st.open.length],k=tgt(t);
+      msg=LINES[lineTurn++%LINES.length](n,t.text+(k>1?` (${Math.min(t.count|0,k)}/${k})`:''))}
+    // type the line out letter by letter, then show the blinking arrow
+    clearInterval(b._iv);clearTimeout(b._to);
+    b.textContent='';b.classList.remove('done');b.classList.add('on');$('said').textContent=msg;
+    if(reduce.matches){b.textContent=msg;b.classList.add('done')}
+    else{let k=0;b._iv=setInterval(()=>{b.textContent=msg.slice(0,++k);if(k>=msg.length){clearInterval(b._iv);b.classList.add('done')}},32)}
+    b._to=setTimeout(()=>b.classList.remove('on','done'),msg.length*32+5500);
+  }
+  setTimeout(talk,3000);setInterval(talk,12000);
+
+  // animal picker
+  const pick=$('pick'),pickCv={};
+  ANIMALS.forEach(a=>{const c=el('canvas',{width:48,height:48});pickCv[a]=c;
+    const b=el('button',{type:'button'},c,a[0].toUpperCase()+a.slice(1));b.dataset.a=a;
+    b.onclick=()=>{if(!S.db||!S.me)return;S.animals[S.me]=a;updateGym(false);softRender();GYM.picker=false;pick.classList.remove('on');
+      S.db.doc('profiles/'+S.me).set({animal:a}).catch(fail)};
+    pick.append(b)});
+  function togglePicker(){GYM.picker=!GYM.picker;pick.classList.toggle('on',GYM.picker);
+    pick.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.a===(LIFT.find(isMine)||{}).animal))}
+  cv.addEventListener('click',e=>{if(APP.compact){expand();return}const r=cv.getBoundingClientRect(),L=LIFT[(e.clientX-r.left)<r.width/2?0:1];if(isMine(L))togglePicker()});
+  cv.addEventListener('mousemove',e=>{const r=cv.getBoundingClientRect(),L=LIFT[(e.clientX-r.left)<r.width/2?0:1];cv.style.cursor=isMine(L)?'pointer':'default'});
+
+  // ---- drawing ----
+  function drawRoom(){
+    cx.fillStyle='#f3eee5';cx.fillRect(0,0,GW,FLOOR);
+    cx.fillStyle='#e4dccd';cx.fillRect(0,FLOOR-4,GW,3);
+    cx.fillStyle='#c8956a';cx.fillRect(0,FLOOR,GW,GH-FLOOR);
+    cx.fillStyle='#d9a97e';cx.fillRect(0,FLOOR,GW,1);
+    cx.fillStyle='#b07f57';
+    for(let y=FLOOR+4;y<GH;y+=4)cx.fillRect(0,y,GW,1);
+    for(let y=FLOOR+1,r=0;y<GH;y+=4,r++)for(let x=(r%2)*12;x<GW;x+=24)cx.fillRect(x,y,1,3);
+    // dumbbell rack in the middle
+    cx.fillStyle='#3b3f47';cx.fillRect(108,FLOOR-26,2,26);cx.fillRect(130,FLOOR-26,2,26);
+    cx.fillRect(106,FLOOR-17,28,2);cx.fillRect(106,FLOOR-7,28,2);
+    [['#d93b3b',110],['#2f6fd6',118],['#f2c230',126]].forEach(([c,x],k)=>{
+      cx.fillStyle=c;cx.fillRect(x,FLOOR-21,3,4);cx.fillRect(x+4,FLOOR-21,3,4);cx.fillStyle='#868c97';cx.fillRect(x+3,FLOOR-20,1,2);
+      cx.fillStyle=c;cx.fillRect(x+1-k,FLOOR-11,3,4);cx.fillRect(x+5-k,FLOOR-11,3,4)});
+    // kettlebells at the edges
+    [[14,'#3b3f47'],[220,'#3b3f47']].forEach(([x,c])=>{cx.fillStyle=c;cx.fillRect(x,FLOOR-6,7,6);cx.fillRect(x+1,FLOOR-9,5,1);cx.fillRect(x+1,FLOOR-9,1,3);cx.fillRect(x+5,FLOOR-9,1,3)});
+    // trophy shelves on the side walls: one gold cup per week won (stays forever)
+    LIFT.forEach((L,i)=>{
+      const n=trophies(L.owner),x0=i===0?3:GW-33,sy=44;
+      cx.fillStyle='#7a5232';cx.fillRect(x0,sy,30,2);cx.fillStyle='#5e3e25';cx.fillRect(x0+3,sy+2,2,3);cx.fillRect(x0+25,sy+2,2,3);
+      for(let k=0;k<Math.min(n,3);k++)cup(x0+1+k*10,sy-8);
+      if(n>3)ptext('X'+n,x0+31-ptw('X'+n,1),sy+4,1,'#5e3e25');
+      if(!n){cx.fillStyle='rgba(0,0,0,.08)';cx.fillRect(x0+12,sy-7,7,7)}
+    });
+    // pennant over this week's winner's shelf
+    const win=S.wins[week().keys[0]],wi=win?LIFT.findIndex(L=>L.owner===win.owner):-1;
+    if(wi>=0){const L=LIFT[wi],c=RIBC[L.animal]||RIBC.bear,x=wi===0?3:GW-33,nm=ownerName(L.owner).toUpperCase();
+      cx.fillStyle='#1c1c1e';cx.fillRect(x+4,0,1,3);cx.fillRect(x+25,0,1,3);cx.fillRect(x,3,30,19);
+      cx.fillStyle=c[0];cx.fillRect(x+1,4,28,17);
+      cx.fillStyle='#f3eee5';for(let k=0;k<4;k++)cx.fillRect(x+15-k,21-k,1+2*k,1);
+      ptext('1ST',x+15-Math.floor(ptw('1ST',1)/2),6,1,c[1]);ptext(nm,x+15-Math.floor(ptw(nm,1)/2),12,1,c[1]);}
+    // T-account divider, faint, on the floor
+    cx.fillStyle='rgba(0,0,0,.06)';
+    LIFT.forEach(L=>{cx.fillRect(L.x-14,FLOOR+1,28,2)});
+  }
+  const CUP=[' ooooo ','oggggso','oggggso',' oggso ','  ogo  ','  ogo  ',' ooooo ',' obbbo '];
+  const CUPC={o:'#1c1c1e',g:'#f2c230',s:'#c99a17',b:'#7a5232'};
+  function cup(x,y){CUP.forEach((r,ry)=>[...r].forEach((ch,rx)=>{if(CUPC[ch]){cx.fillStyle=CUPC[ch];cx.fillRect(x+rx,y+ry,1,1)}}))}
+  function frame(L){const m=META[L.anim];return{sx:Math.min(L.f,m.frames-1)*48,sy:(m.row+L.shown)*48}}
+  function start(L,anim){L.anim=anim;L.f=0;L.acc=0;
+    if(anim==='flex'){L.shown=L.stage;tags()}
+    if(REPS.includes(anim))L.pops.push({t:0});}
+  function nextAnim(L,now){
+    if(L.queue.length){const q=L.queue.shift();
+      if(q==='rep'){start(L,REPS[L.rep++%REPS.length]);return}
+      start(L,q);return}
+    if(now>L.nextStretch){L.nextStretch=now+10000+Math.random()*7000;start(L,'stretch');return}
+    if(now>L.nextBlink){L.nextBlink=now+2500+Math.random()*3500;start(L,'blink');return}
+    start(L,'idle');
+  }
+  let last=performance.now();
+  function loop(now){
+    requestAnimationFrame(loop);
+    const dt=Math.min(100,now-last);last=now;
+    if(document.hidden||!cv.offsetParent)return;
+    drawRoom();
+    LIFT.forEach(L=>{
+      const img=SHEETS[L.animal||'bear'];
+      if(reduce.matches){L.anim='idle';L.f=0}
+      else{
+        L.acc+=dt;const m=META[L.anim];
+        while(L.acc>=m.ms){L.acc-=m.ms;L.f++;
+          if(L.f>=m.frames){
+            const was=L.anim;
+            if(was==='pr'){L.banner=now+4500;['bubL','bubR'].forEach(id=>{const b=$(id);clearInterval(b._iv);b.classList.remove('on','done')});for(let k=0;k<40;k++)GYM.confetti.push({x:L.x+(Math.random()-.5)*40,y:8+Math.random()*10,vx:(Math.random()-.5)*.04,vy:Math.random()*.02,c:['#d93b3b','#2f6fd6','#f2c230','#1e7b34'][k%4],life:2200})}
+            nextAnim(L,now);break}}
+      }
+      // shadow
+      cx.fillStyle='rgba(0,0,0,.12)';cx.fillRect(L.x-11,FLOOR-2,22,2);
+      if(img.complete&&img.naturalWidth){const{sx,sy}=frame(L);cx.drawImage(img,sx,sy,48,48,L.x-24,SPR_Y,48,48)}
+      // "+1" pops
+      L.pops=L.pops.filter(p=>(p.t+=dt)<900);
+      L.pops.forEach(p=>ptext('+1',L.x+10,Math.round(SPR_Y+2-p.t/90),1,'#1e7b34'));
+      // PR banner
+      if(L.banner>now&&L.st&&L.st.full){
+        const a='NEW PR!',b=L.pr+' LB',w=Math.max(ptw(a,2),ptw(b,1))+8,x=Math.round(Math.min(Math.max(L.x-w/2,36),GW-36-w)),mx=x+w/2;
+        cx.fillStyle='#1c1c1e';cx.fillRect(x-1,1,w+2,21);cx.fillStyle='#f2c230';cx.fillRect(x,2,w,19);
+        ptext(a,Math.round(mx-ptw(a,2)/2),4,2,'#1c1c1e');ptext(b,Math.round(mx-ptw(b,1)/2),15,1,'#1c1c1e');
+      }
+    });
+    GYM.confetti=GYM.confetti.filter(c=>(c.life-=dt)>0);
+    GYM.confetti.forEach(c=>{c.x+=c.vx*dt;c.y+=c.vy*dt;c.vy+=0.00004*dt;cx.fillStyle=c.c;cx.fillRect(Math.round(c.x),Math.round(c.y),1,2)});
+    if(GYM.picker)ANIMALS.forEach(a=>{const c=pickCv[a],g=c.getContext('2d'),img=SHEETS[a],L=LIFT.find(isMine)||LIFT[0];
+      g.imageSmoothingEnabled=false;g.clearRect(0,0,48,48);
+      if(img.complete&&img.naturalWidth)g.drawImage(img,Math.floor(now/260)%4*48,L.shown*48,48,48,0,0,48,48)});
+  }
+  requestAnimationFrame(loop);
+
+  // ================= Mac app: floating corner widget =================
+  // Installed from the Claude desktop app, the window floats in the top-right corner showing only the
+  // two lifters; clicking one opens the full lists, Esc or clicking elsewhere shrinks it back.
+  const APP={d:null,overlay:false,compact:false,ign:null};
+  const root=document.documentElement;
+  const SMALL={width:380,height:232},BIG={width:780,height:760};
+  const OV={frame:false,transparent:true,alwaysOnTop:true,hasShadow:false,resizable:false};
+  function place(sz){if(APP.d)APP.d.window.place({anchor:'top_right',margin:14,...sz}).catch(e=>console.warn('place',e))}
+  // the see-through part of the small window lets clicks through to what is under it
+  function setIgnore(v){if(!APP.overlay||APP.ign===v)return;APP.ign=v;
+    APP.d.window.setIgnoreMouseEvents(v,v?{forward:true}:undefined).catch(e=>console.warn('ignore',e))}
+  function collapse(){
+    if(!APP.d||APP.compact)return;
+    APP.compact=true;root.classList.add('compact');
+    GYM.picker=false;pick.classList.remove('on');
+    if(S.weekOffset!==0){S.weekOffset=0;render();updateGym(false)}
+    place(SMALL);setIgnore(true);
+  }
+  function expand(){
+    if(!APP.d||!APP.compact)return;
+    APP.compact=false;root.classList.remove('compact');setIgnore(false);place(BIG);softRender();
+  }
+  $('mini').onclick=collapse;
+  document.addEventListener('mousemove',e=>{if(APP.compact)setIgnore(!e.target.closest('#stage'))});
+  window.addEventListener('focus',()=>setIgnore(false));
+  window.addEventListener('blur',()=>{if(APP.overlay&&!APP.compact)setTimeout(()=>{if(!document.hasFocus())collapse()},250)});
+  document.addEventListener('keydown',e=>{
+    if(!APP.d)return;
+    if(e.key==='Escape'&&!APP.compact&&!(e.target.closest&&e.target.closest('input')))collapse();
+    else if(APP.compact&&(e.key==='Enter'||e.key===' ')){e.preventDefault();expand()}
+  });
+  function dockIcon(){
+    Promise.all(['bear','ape'].map(a=>SHEETS[a].decode().catch(()=>{}))).then(()=>{
+      const c=el('canvas',{width:256,height:256}),g=c.getContext('2d');g.imageSmoothingEnabled=false;
+      g.beginPath();g.roundRect(12,12,232,232,52);g.clip();
+      g.fillStyle='#f3eee5';g.fillRect(0,0,256,256);
+      g.fillStyle='#c8956a';g.fillRect(0,190,256,66);g.fillStyle='#b07f57';for(let y=198;y<256;y+=8)g.fillRect(0,y,256,2);
+      [['bear',-2],['ape',114]].forEach(([a,x])=>{if(SHEETS[a].naturalWidth)g.drawImage(SHEETS[a],0,(META.idle.row+3)*48,48,48,x,54,144,144)});
+      APP.d.app.dock.setIcon(c.toDataURL('image/png')).catch(e=>console.warn('icon',e));
+    });
+  }
+  async function float(){
+    try{const r=await APP.d.window.setOptions(OV);
+      if(r&&r.reloading)return; // the window is rebuilt and this page loads again
+      if(r&&r.applied==='next_open'){note('Quit the app (Cmd+Q) and open it again to float it in the corner.');return}
+    }catch(e){console.warn('float',e);note('Floating is not available here: '+e.message);return}
+    APP.overlay=true;root.classList.add('float');
+    APP.d.window.setVisibleOnAllWorkspaces(true,{visibleOnFullScreen:true}).catch(()=>{});
+    collapse();
+  }
+  (async()=>{
+    const desktop=await claude.use('desktop'),btn=$('appbtn');
+    if(!desktop||!desktop.window){
+      // in a browser on a laptop: offer to install it as a Mac app
+      if(!desktop||!desktop.install)return;
+      const say=t=>{note(t);$('note').scrollIntoView({block:'nearest'})};
+      const setup=async()=>{
+        const st=await desktop.install.state().catch(e=>{console.warn(e);return null});
+        const open=st==='installed'&&desktop.install.open;
+        btn.hidden=!(open||st==='available');
+        btn.textContent=open?'Open app':'Get Mac app';
+        btn.onclick=async()=>{
+          btn.disabled=true;
+          try{
+            const r=await desktop.install[open?'open':'request']();
+            if(r==='installed')say(open?'':'Installed. Open "Duo Goals" from your Applications folder or Launchpad, or click Open app.');
+            else if(r==='cancelled')say('');
+            else if(r!=='opened')say('The app could not be '+(open?'opened':'installed')+' here ('+r+'). In the Claude desktop app, open this artifact\'s menu and choose Install as app.');
+          }catch(e){console.warn(e);say('The app could not be '+(open?'opened':'installed')+' here ('+e.message+'). In the Claude desktop app, open this artifact\'s menu and choose Install as app.')}
+          btn.disabled=false;setup();
+        };
+      };
+      await setup();
+      return;
+    }
+    APP.d=desktop;root.classList.add('app');$('mini').hidden=false;dockIcon();
+    const st=await desktop.permissions.state('overlay').catch(()=>'unavailable');
+    if(st==='granted'){await float();return}
+    place(BIG);
+    if(st==='unavailable')return; // no floating here: it stays a normal window that can still shrink
+    btn.hidden=false;
+    if(st==='denied'){btn.textContent='Allow floating';btn.onclick=()=>desktop.permissions.manage().then(()=>location.reload()).catch(e=>console.warn(e));return}
+    btn.textContent='Float in corner';
+    btn.onclick=async()=>{
+      const res=await desktop.permissions.request(['overlay']).catch(e=>{note('Could not ask: '+e.message);return null});
+      if(res&&res.overlay==='granted'){btn.hidden=true;await float()}
+      else if(res&&res.overlay==='denied'){btn.textContent='Allow floating';btn.onclick=()=>desktop.permissions.manage().then(()=>location.reload()).catch(e=>console.warn(e))}
+    };
+  })();
+
+  $('prev').onclick=()=>{S.weekOffset--;render();updateGym(false)};
+  $('next').onclick=()=>{S.weekOffset++;render();updateGym(false)};
+  render();updateGym(false);
+
+  (async()=>{
+    const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+    if(!db||!user){note('Open this page signed in to claude.ai to use the shared list.');return}
+    S.db=db;
+    const me=await user.me();S.me=me.id||await user.id();
+    S.iAmJulian=(await user.isOwner())??true;
+    note('Connecting…');
+    const timer=setTimeout(()=>{if(!S.ready)note('Still connecting…')},10000);
+    db.collection('tasks').onSnapshot(async snap=>{
+      clearTimeout(timer);
+      if(!S.ready){S.ready=true;note('')}
+      const first=!S.gotTasks;S.gotTasks=true;
+      S.tasks=snap.docs.map(d=>({id:d.id,...d.data()}));
+      softRender();
+      updateGym(!first);
+    },fail);
+    db.collection('wins').onSnapshot(snap=>{
+      const next={};snap.docs.forEach(d=>{const v=d.data();if(v&&v.owner)next[d.id]=v});
+      S.wins=next;S.winsReady=true;checkWin();tags();
+    },e=>console.warn('wins',e));
+    db.collection('profiles').onSnapshot(snap=>{
+      snap.docs.forEach(d=>{const a=d.data().animal;if(ANIMALS.includes(a))S.animals[d.id]=a});
+      updateGym(false);softRender();
+    },e=>console.warn('profiles',e));
+  })();
+})();
+</script>
+</body>
+</html>
